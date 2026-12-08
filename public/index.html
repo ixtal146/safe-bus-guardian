@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SafeRide - School Bus Safety</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--ink:#1c2733;--sub:#5d6b7a;--bg:#f4f5f2;--card:#fff;--line:#dfe2dc;--yellow:#f6b800;--red:#d62f2f;--green:#1f8a4c;--blue:#2563a8}
+@media(prefers-color-scheme:dark){:root{--ink:#eef0ee;--sub:#9aa7b4;--bg:#14191f;--card:#1e252d;--line:#2f3943}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--yellow);color:#1c2733;display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:4px solid #1c2733}
+header h1{font-size:19px;margin:0;flex:1;letter-spacing:.2px}header span{font-size:13px}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:8px 14px;background:var(--ink);color:var(--bg);font-weight:600}
+button.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}button.go{background:var(--green);color:#fff}button.warn{background:var(--red);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input,select{font:inherit;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%}
+main{max-width:1180px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}.card h2{margin:0 0 10px;font-size:16px}
+#map{height:420px;border-radius:8px}.col{display:grid;gap:16px;align-content:start}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.pill{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--line)}.pill.in{background:var(--green);color:#fff}.pill.sos,.pill.open{background:var(--red);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;grid-column:1/-1}.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}.stat b{display:block;font-size:26px}.stat small{color:var(--sub)}
+.sos{width:100%;padding:22px;font-size:22px;background:var(--red);color:#fff;letter-spacing:1px}
+.login{max-width:400px;margin:8vh auto;padding:0 16px}.login .card{display:grid;gap:10px}
+.muted{color:var(--sub);font-size:13px}.n{padding:8px 10px;margin:6px 0;border-left:5px solid var(--blue);background:var(--bg);border-radius:4px}
+.n.success{border-color:var(--green)}.n.danger{border-color:var(--red);font-weight:600}.n.warning{border-color:var(--yellow)}
+.alert{border-left:6px solid var(--red);padding:8px 10px;margin:6px 0;background:var(--bg);border-radius:4px}.alert.RESOLVED{opacity:.55;border-color:var(--line)}
+#toasts{position:fixed;right:14px;top:70px;display:grid;gap:8px;z-index:9999;width:min(340px,90vw)}
+.toast{background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:8px;box-shadow:0 4px 14px #0004}.toast.danger{background:var(--red);color:#fff}
+.banner{grid-column:1/-1;background:var(--red);color:#fff;padding:14px;border-radius:10px;font-weight:700;display:none}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:6px 4px;border-top:1px solid var(--line)}
+.busicon{font-size:26px;filter:drop-shadow(0 1px 2px #0006)}
+</style></head><body>
+<header><h1>SafeRide <span>School Bus Safety</span></h1><span id="who"></span><button class="alt" id="logout" style="display:none;color:#1c2733;border-color:#1c2733">Log out</button></header>
+<div id="toasts" aria-live="polite"></div><div id="app"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $=s=>document.querySelector(s), api=(u,o)=>fetch(u,o&&{method:o.method,headers:{'Content-Type':'application/json'},body:JSON.stringify(o.body)}).then(r=>r.json());
+const t=iso=>new Date(iso).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+let me=JSON.parse(sessionStorage.me||'null'),socket,map,busMarker,S={};
+
+function beep(){try{const c=new AudioContext();[0,.3,.6].forEach(d=>{const o=c.createOscillator();o.frequency.value=880;o.connect(c.destination);o.start(c.currentTime+d);o.stop(c.currentTime+d+.2)})}catch(e){}}
+function toast(msg,type){const d=document.createElement('div');d.className='toast '+(type||'');d.textContent=msg;$('#toasts').append(d);setTimeout(()=>d.remove(),8000)}
+
+function loginView(){
+  $('#who').textContent='';$('#logout').style.display='none';
+  $('#app').innerHTML=`<div class="login"><div class="card"><h2>Sign in</h2>
+  <input id="u" placeholder="Username" autocomplete="username"><input id="p" type="password" placeholder="Password" autocomplete="current-password">
+  <button id="go" class="go">Sign in</button><div id="err" class="warn muted" style="color:var(--red)"></div>
+  <p class="muted">Demo accounts (tap to fill):</p>
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="alt" data-a="admin:admin123">Admin</button><button class="alt" data-a="driver:driver123">Driver</button><button class="alt" data-a="parent1:parent123">Parent 1</button><button class="alt" data-a="parent2:parent123">Parent 2</button></div></div></div>`;
+  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const[a,p]=b.dataset.a.split(':');$('#u').value=a;$('#p').value=p});
+  $('#go').onclick=async()=>{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('#u').value,password:$('#p').value})});
+    if(!r.ok)return $('#err').textContent='Wrong username or password.';me=await r.json();sessionStorage.me=JSON.stringify(me);start()};
+}
+$('#logout').onclick=()=>{sessionStorage.clear();location.reload()};
+
+async function start(){
+  if(!me)return loginView();
+  $('#who').textContent=me.name+' ('+me.role+')';$('#logout').style.display='';
+  S=await api('/api/state');socket=io();socket.on('connect',()=>socket.emit('join',{userId:me.id,role:me.role}));
+  ({admin:adminView,driver:driverView,parent:parentView})[me.role]();
+  socket.on('bus:location',moveBus);
+  socket.on('notification',n=>{toast(n.message,n.type);if(n.type==='danger')beep();if(me.role==='parent')addNote(n)});
+}
+
+function initMap(){
+  const r=S.routes[0],pts=r.stops.map(s=>[s.lat,s.lng]);
+  map=L.map('map').setView(pts[0],12);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+  L.polyline(pts,{color:'#2563a8',weight:5,opacity:.6}).addTo(map);
+  r.stops.forEach(s=>L.circleMarker([s.lat,s.lng],{radius:7,color:'#1c2733',fillColor:'#f6b800',fillOpacity:1}).addTo(map).bindTooltip(s.name));
+  map.fitBounds(pts,{padding:[30,30]});
+  busMarker=L.marker(pts[0],{icon:L.divIcon({html:'<div class="busicon">🚌</div>',className:'',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(map);
+  if(S.lastLocation)moveBus(S.lastLocation);
+}
+function moveBus(l){S.lastLocation=l;if(!busMarker)return;busMarker.setLatLng([l.lat,l.lng]);
+  const e=$('#busInfo');if(e)e.innerHTML=`Speed <b>${Math.round(l.speed)} km/h</b> · ${l.offRoute>250?'<b style="color:var(--red)">OFF ROUTE ('+l.offRoute+' m)</b>':'On route'} · updated ${t(l.time)}`}
+
+/* ---------- ADMIN ---------- */
+function adminView(){
+  $('#app').innerHTML=`<main><div id="banner" class="banner"></div>
+  <div class="stats"><div class="stat"><b id="s1">0</b><small>Students on bus</small></div><div class="stat"><b id="s2">0</b><small>Open alerts</small></div><div class="stat"><b id="s3">${S.students.length}</b><small>Students enrolled</small></div><div class="stat"><b>1</b><small>Active bus</small></div></div>
+  <div class="card"><h2>Live fleet map - ${S.buses[0].number}</h2><div id="map"></div><p class="muted" id="busInfo">Waiting for the driver to start the trip...</p></div>
+  <div class="col"><div class="card"><h2>Alerts</h2><div id="alerts"></div></div><div class="card"><h2>Boarding log</h2><div id="log" style="max-height:220px;overflow:auto"></div></div></div>
+  <div class="card" style="grid-column:1/-1"><h2>Students</h2><div id="stu"></div>
+   <form id="add" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px"><input id="an" placeholder="Student name" required><input id="ac" placeholder="Class (e.g. 5-A)">
+   <select id="ap">${S.parents.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select><select id="as">${S.routes[0].stops.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select><button class="go">Add student</button></form>
+   <p><button class="alt" id="reset">Reset demo data</button></p></div></main>`;
+  initMap();drawAdmin();
+  socket.on('alert',a=>{S.alerts.unshift(a);drawAdmin();if(a.type==='SOS'){beep();ban('SOS from '+S.buses[0].number+': '+a.message)}else toast(a.type+': '+a.message,'danger')});
+  socket.on('alert:updated',a=>{const i=S.alerts.findIndex(x=>x.id===a.id);S.alerts[i]=a;drawAdmin()});
+  socket.on('attendance',r=>{S.attendance.unshift(r);drawAdmin()});socket.on('onboard',o=>{S.onBoard=o;drawAdmin()});
+  socket.on('students:changed',async()=>{S=await api('/api/state');drawAdmin()});
+  $('#add').onsubmit=async e=>{e.preventDefault();await api('/api/students',{method:'POST',body:{name:$('#an').value,cls:$('#ac').value,parentId:$('#ap').value,stopId:$('#as').value}});e.target.reset()};
+  $('#reset').onclick=()=>confirm('Reset all data to the demo defaults?')&&api('/api/reset',{method:'POST'});
+}
+function ban(m){const b=$('#banner');b.style.display='block';b.innerHTML=m+' <button class="alt" style="color:#fff;border-color:#fff" onclick="this.parentNode.style.display=\'none\'">Dismiss</button>'}
+function drawAdmin(){
+  $('#s1').textContent=(S.onBoard||[]).length;$('#s2').textContent=S.alerts.filter(a=>a.status==='OPEN').length;$('#s3').textContent=S.students.length;
+  $('#alerts').innerHTML=S.alerts.slice(0,8).map(a=>`<div class="alert ${a.status}"><b>${a.type}</b> <span class="pill ${a.status.toLowerCase()}">${a.status}</span><br>${a.message}<br><span class="muted">${t(a.time)}</span> ${a.status==='OPEN'?`<button class="alt" onclick="socket.emit('alert:resolve','${a.id}')">Mark resolved</button>`:''}</div>`).join('')||'<p class="muted">No alerts. All clear.</p>';
+  $('#log').innerHTML=S.attendance.slice(0,15).map(r=>`<div class="row"><span>${r.studentName}</span><span class="pill ${r.type==='BOARDED'?'in':''}">${r.type==='BOARDED'?'Boarded':'Dropped'}</span><span class="muted">${t(r.time)}</span></div>`).join('')||'<p class="muted">No boarding events yet.</p>';
+  const stop=id=>S.routes[0].stops.find(s=>s.id===id)?.name;
+  $('#stu').innerHTML='<table><tr><th>Name</th><th>Class</th><th>Stop</th><th>Status</th><th></th></tr>'+S.students.map(s=>`<tr><td>${s.name}</td><td>${s.cls}</td><td>${stop(s.stopId)}</td><td>${(S.onBoard||[]).includes(s.id)?'<span class="pill in">On bus</span>':'<span class="pill">Not on bus</span>'}</td><td><button class="alt" onclick="api('/api/students/${s.id}',{method:'DELETE'})">Remove</button></td></tr>`).join('')+'</table>';
+}
+
+/* ---------- DRIVER ---------- */
+let sim=null,gps=null,offset=0;
+function driverView(){
+  $('#app').innerHTML=`<main><div class="card"><h2>Route: ${S.routes[0].name}</h2><div id="map"></div><p class="muted" id="busInfo">Trip not started.</p></div>
+  <div class="col"><div class="card"><h2>Trip controls</h2><div style="display:grid;gap:8px">
+   <button class="go" id="sim">Start simulated trip</button><button class="alt" id="gps">Use phone GPS instead</button>
+   <label class="muted"><input type="checkbox" id="off" style="width:auto"> Drive off-route (test deviation alert)</label><button class="alt" id="stop">Stop trip</button></div></div>
+  <div class="card"><button class="sos" id="sos">SOS EMERGENCY</button><div id="sosC" class="muted" style="margin-top:6px">Press once, then confirm. Admin and parents on board are alerted instantly.</div></div>
+  <div class="card"><h2>Students</h2><div id="roll"></div></div></div></main>`;
+  initMap();drawRoll();socket.on('onboard',o=>{S.onBoard=o;drawRoll()});
+  $('#sim').onclick=startSim;$('#gps').onclick=startGps;$('#stop').onclick=stopTrip;$('#off').onchange=e=>offset=e.target.checked?0.012:0;
+  $('#sos').onclick=()=>{$('#sosC').innerHTML='<button class="warn" id="c1" style="width:100%;padding:14px">CONFIRM - send SOS now</button>';
+    $('#c1').onclick=()=>{socket.emit('sos',{});toast('SOS sent to school and parents.','danger');$('#sosC').textContent='SOS sent. Help is being alerted.'};setTimeout(()=>{if($('#c1'))$('#sosC').textContent='SOS cancelled (not confirmed).'},6000)};
+}
+function drawRoll(){const stop=id=>S.routes[0].stops.find(s=>s.id===id)?.name;
+  $('#roll').innerHTML=S.students.map(s=>{const on=(S.onBoard||[]).includes(s.id);return`<div class="row"><span><b>${s.name}</b><br><span class="muted">${stop(s.stopId)}</span></span>
+  <button class="${on?'warn':'go'}" onclick="socket.emit('attendance',{studentId:'${s.id}',type:'${on?'DROPPED':'BOARDED'}'})">${on?'Drop off':'Board'}</button></div>`}).join('')}
+function stopTrip(){clearInterval(sim);if(gps!=null)navigator.geolocation.clearWatch(gps);sim=gps=null;toast('Trip stopped.')}
+function startSim(){stopTrip();socket.emit('trip:start');S.onBoard=[];drawRoll();
+  const st=S.routes[0].stops,path=[];st.slice(1).forEach((b,i)=>{const a=st[i];for(let k=0;k<30;k++)path.push({lat:a.lat+(b.lat-a.lat)*k/30,lng:a.lng+(b.lng-a.lng)*k/30})});path.push(st[st.length-1]);
+  let i=0;sim=setInterval(()=>{const p=path[i],q=path[Math.min(i+1,path.length-1)];
+    socket.emit('location',{lat:p.lat+offset,lng:p.lng,speed:i%30<3?0:32+Math.random()*8});
+    if(++i>=path.length){clearInterval(sim);toast('Trip complete.')}},1000);toast('Simulated trip started.')}
+function startGps(){if(!navigator.geolocation)return toast('GPS not available on this device.');stopTrip();socket.emit('trip:start');
+  gps=navigator.geolocation.watchPosition(p=>socket.emit('location',{lat:p.coords.latitude,lng:p.coords.longitude,speed:(p.coords.speed||0)*3.6}),e=>toast('GPS error: '+e.message),{enableHighAccuracy:true})}
+
+/* ---------- PARENT ---------- */
+function parentView(){
+  const kids=S.students.filter(s=>s.parentId===me.id);
+  $('#app').innerHTML=`<main><div class="card"><h2>Where is the bus?</h2><div id="map"></div><p class="muted" id="busInfo">Waiting for the bus to start...</p></div>
+  <div class="col"><div class="card"><h2>My children</h2><div id="kids"></div></div><div class="card"><h2>Notifications</h2><div id="notes"><p class="muted">Nothing yet.</p></div></div></div></main>`;
+  initMap();const draw=()=>$('#kids').innerHTML=kids.map(k=>{const on=(S.onBoard||[]).includes(k.id),stop=S.routes[0].stops.find(s=>s.id===k.stopId).name;
+    return`<div class="row"><span><b>${k.name}</b> <span class="muted">${k.cls}</span><br><span class="muted">Stop: ${stop}</span></span><span class="pill ${on?'in':''}">${on?'On the bus':'Not on bus'}</span></div>`}).join('')||'<p class="muted">No children linked to your account.</p>';
+  draw();socket.on('onboard',o=>{S.onBoard=o;draw()});
+  api('/api/notifications/'+me.id).then(l=>{if(l.length)$('#notes').innerHTML='';l.reverse().forEach(n=>addNote(n))});
+}
+function addNote(n){const b=$('#notes');if(!b)return;if(b.querySelector('p'))b.innerHTML='';b.insertAdjacentHTML('afterbegin',`<div class="n ${n.type}">${n.message}<br><span class="muted">${t(n.time)}</span></div>`)}
+start();
+</script></body></html>

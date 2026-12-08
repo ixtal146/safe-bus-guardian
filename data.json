@@ -1,0 +1,276 @@
+{
+ "users": [
+  {
+   "id": "u1",
+   "name": "School Admin",
+   "role": "admin",
+   "username": "admin",
+   "password": "admin123"
+  },
+  {
+   "id": "u2",
+   "name": "Ravi Kumar (Driver)",
+   "role": "driver",
+   "username": "driver",
+   "password": "driver123",
+   "busId": "b1"
+  },
+  {
+   "id": "u3",
+   "name": "Anita Sharma",
+   "role": "parent",
+   "username": "parent1",
+   "password": "parent123"
+  },
+  {
+   "id": "u4",
+   "name": "Suresh Rao",
+   "role": "parent",
+   "username": "parent2",
+   "password": "parent123"
+  }
+ ],
+ "buses": [
+  {
+   "id": "b1",
+   "number": "KA-01-AB-1234",
+   "driverId": "u2",
+   "routeId": "r1",
+   "capacity": 30
+  }
+ ],
+ "routes": [
+  {
+   "id": "r1",
+   "name": "Route 1 - Indiranagar to School",
+   "stops": [
+    {
+     "id": "s1",
+     "name": "Indiranagar 100ft Road",
+     "lat": 12.9784,
+     "lng": 77.6408
+    },
+    {
+     "id": "s2",
+     "name": "Domlur Flyover",
+     "lat": 12.9609,
+     "lng": 77.6387
+    },
+    {
+     "id": "s3",
+     "name": "HAL Main Gate",
+     "lat": 12.9592,
+     "lng": 77.6657
+    },
+    {
+     "id": "s4",
+     "name": "Marathahalli Bridge",
+     "lat": 12.9569,
+     "lng": 77.7011
+    },
+    {
+     "id": "s5",
+     "name": "Greenfield Public School",
+     "lat": 12.9698,
+     "lng": 77.7499
+    }
+   ]
+  }
+ ],
+ "students": [
+  {
+   "id": "st1",
+   "name": "Aarav Sharma",
+   "cls": "5-A",
+   "parentId": "u3",
+   "busId": "b1",
+   "stopId": "s1"
+  },
+  {
+   "id": "st2",
+   "name": "Diya Sharma",
+   "cls": "3-B",
+   "parentId": "u3",
+   "busId": "b1",
+   "stopId": "s1"
+  },
+  {
+   "id": "st3",
+   "name": "Kabir Rao",
+   "cls": "6-C",
+   "parentId": "u4",
+   "busId": "b1",
+   "stopId": "s2"
+  },
+  {
+   "id": "st4",
+   "name": "Meera Rao",
+   "cls": "4-A",
+   "parentId": "u4",
+   "busId": "b1",
+   "stopId": "s3"
+  }
+ ],
+ "attendance": [
+  {
+   "id": "atmxedzjmz593",
+   "studentId": "st1",
+   "studentName": "Aarav Sharma",
+   "busId": "b1",
+   "type": "BOARDED",
+   "time": "2026-12-08T07:37:27.083Z",
+   "lat": 13.14834676951985,
+   "lng": 77.60334565873391
+  },
+  {
+   "id": "atmxedzl5il5u",
+   "studentId": "st2",
+   "studentName": "Diya Sharma",
+   "busId": "b1",
+   "type": "BOARDED",
+   "time": "2026-12-08T07:37:29.046Z",
+   "lat": 13.14834676951985,
+   "lng": 77.60334565873391
+  },
+  {
+   "id": "atmxedzm6oivc",
+   "studentId": "st3",
+   "studentName": "Kabir Rao",
+   "busId": "b1",
+   "type": "BOARDED",
+   "time": "2026-12-08T07:37:30.384Z",
+   "lat": 13.14834676951985,
+   "lng": 77.60334565873391
+  },
+  {
+   "id": "atmxedznoap4f",
+   "studentId": "st4",
+   "studentName": "Meera Rao",
+   "busId": "b1",
+   "type": "BOARDED",
+   "time": "2026-12-08T07:37:32.314Z",
+   "lat": 13.14834676951985,
+   "lng": 77.60334565873391
+  },
+  {
+   "id": "atmxedzoka9i1",
+   "studentId": "st4",
+   "studentName": "Meera Rao",
+   "busId": "b1",
+   "type": "DROPPED",
+   "time": "2026-12-08T07:37:33.466Z",
+   "lat": 13.14834676951985,
+   "lng": 77.60334565873391
+  },
+  {
+   "id": "atmxedzpw18au",
+   "studentId": "st3",
+   "studentName": "Kabir Rao",
+   "busId": "b1",
+   "type": "DROPPED",
+   "time": "2026-12-08T07:37:35.185Z",
+   "lat": 13.14834676951985,
+   "lng": 77.60334565873391
+  },
+  {
+   "id": "atmxedzqo6vcp",
+   "studentId": "st2",
+   "studentName": "Diya Sharma",
+   "busId": "b1",
+   "type": "DROPPED",
+   "time": "2026-12-08T07:37:36.198Z",
+   "lat": 13.148560500188275,
+   "lng": 77.6035030704848
+  },
+  {
+   "id": "atmxedzrwhvqf",
+   "studentId": "st1",
+   "studentName": "Aarav Sharma",
+   "busId": "b1",
+   "type": "DROPPED",
+   "time": "2026-12-08T07:37:37.793Z",
+   "lat": 13.148560500188275,
+   "lng": 77.6035030704848
+  }
+ ],
+ "alerts": [
+  {
+   "id": "amxedzekxtr2",
+   "type": "DEVIATION",
+   "busId": "b1",
+   "message": "Bus is 19349 m away from its route",
+   "lat": 13.14834676951985,
+   "lng": 77.60334565873391,
+   "status": "OPEN",
+   "time": "2026-12-08T07:37:20.530Z"
+  },
+  {
+   "id": "amxedzu9x5d3",
+   "type": "SOS",
+   "busId": "b1",
+   "message": "Driver pressed the emergency button",
+   "lat": 13.148560500188275,
+   "lng": 77.6035030704848,
+   "status": "OPEN",
+   "time": "2026-12-08T07:37:40.869Z"
+  }
+ ],
+ "notifications": [
+  {
+   "id": "nmxedzjvotod",
+   "userId": "u3",
+   "type": "success",
+   "message": "Aarav Sharma boarded the bus at 1:07:27 pm.",
+   "time": "2026-12-08T07:37:27.396Z"
+  },
+  {
+   "id": "nmxedzl5kkas",
+   "userId": "u3",
+   "type": "success",
+   "message": "Diya Sharma boarded the bus at 1:07:29 pm.",
+   "time": "2026-12-08T07:37:29.048Z"
+  },
+  {
+   "id": "nmxedzm6snty",
+   "userId": "u4",
+   "type": "success",
+   "message": "Kabir Rao boarded the bus at 1:07:30 pm.",
+   "time": "2026-12-08T07:37:30.388Z"
+  },
+  {
+   "id": "nmxedznocffn",
+   "userId": "u4",
+   "type": "success",
+   "message": "Meera Rao boarded the bus at 1:07:32 pm.",
+   "time": "2026-12-08T07:37:32.316Z"
+  },
+  {
+   "id": "nmxedzokd472",
+   "userId": "u4",
+   "type": "success",
+   "message": "Meera Rao was dropped off at 1:07:33 pm.",
+   "time": "2026-12-08T07:37:33.469Z"
+  },
+  {
+   "id": "nmxedzpw5dn7",
+   "userId": "u4",
+   "type": "success",
+   "message": "Kabir Rao was dropped off at 1:07:35 pm.",
+   "time": "2026-12-08T07:37:35.189Z"
+  },
+  {
+   "id": "nmxedzqoh72k",
+   "userId": "u3",
+   "type": "success",
+   "message": "Diya Sharma was dropped off at 1:07:36 pm.",
+   "time": "2026-12-08T07:37:36.209Z"
+  },
+  {
+   "id": "nmxedzrwkbqr",
+   "userId": "u3",
+   "type": "success",
+   "message": "Aarav Sharma was dropped off at 1:07:37 pm.",
+   "time": "2026-12-08T07:37:37.796Z"
+  }
+ ]
+}
